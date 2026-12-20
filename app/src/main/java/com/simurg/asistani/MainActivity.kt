@@ -21,7 +21,11 @@ class MainActivity : Activity() {
         settings.allowContentAccess = false
         settings.domStorageEnabled = true
         val graph = SimurgApp.graph(applicationContext)
-        val bridge = WebViewBridge(graph.gate, graph.registry, this, graph.dailyTaskStore, graph.dailyTaskActions)
+        val bridge = WebViewBridge(
+            graph.gate, graph.registry, this,
+            graph.dailyTaskStore, graph.dailyTaskActions,
+            graph.noteStore, graph.snippetStore
+        )
         webView.addJavascriptInterface(bridge, "Simurg")
         webView.loadUrl("file:///android_asset/index.html")
         setContentView(webView)

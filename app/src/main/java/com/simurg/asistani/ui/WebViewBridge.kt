@@ -16,7 +16,9 @@ object WebViewAllowlist {
     private val ALLOWED = setOf(
         "getStatus", "listModules", "openPermissionSettings",
         "listDailyTasks", "addDailyTask", "completeDailyTask",
-        "getTranslationStatus", "copyCommandForTermux", "openTermuxWithCommand"
+        "getTranslationStatus", "copyCommandForTermux", "openTermuxWithCommand",
+        "getAppName", "runCommand",
+        "listNotes", "addNote", "deleteNote", "listSnippets", "addSnippet", "deleteSnippet"
     )
 
     fun isAllowed(method: String): Boolean = method in ALLOWED
@@ -27,7 +29,9 @@ class WebViewBridge(
     private val registry: ModuleRegistry,
     private val context: Context? = null,
     private val dailyTaskStore: DailyTaskStore? = null,
-    private val dailyTaskActions: DailyTaskActions? = null
+    private val dailyTaskActions: DailyTaskActions? = null,
+    private val noteStore: com.simurg.asistani.modules.notes.NoteStore? = null,
+    private val snippetStore: com.simurg.asistani.modules.notes.SnippetStore? = null
 ) {
     @JavascriptInterface
     fun getStatus(): String {
@@ -103,6 +107,69 @@ class WebViewBridge(
             clipboard.setPrimaryClip(clip)
         }.run(command)
         return "{\"ok\":${result.ok},\"reason\":${jsonString(result.reason)}}"
+    }
+
+    @JavascriptInterface
+    fun getAppName(): String {
+        val flavor = com.simurg.asistani.BuildConfig.FLAVOR
+        val name = if (flavor == "b") "Simurg B" else "Simurg"
+        return "{\"name\":\"$name\",\"flavor\":\"$flavor\"}"
+    }
+
+    @JavascriptInterface
+    fun runCommand(command: String): String {
+        val ctx = context ?: return "{\"ok\":false,\"reason\":\"no_context\"}"
+        if (com.simurg.asistani.BuildConfig.FLAVOR != "b") {
+            return "{\"ok\":false,\"reason\":\"safe_flavor\"}"
+        }
+        val result = runCatching {
+            val runnerClass = Class.forName("com.simurg.asistani.command.TermuxCommandRunner")
+            val runner = runnerClass.getDeclaredConstructor().newInstance() as com.simurg.asistani.runner.CommandRunner
+            runner.run(command)
+        }.getOrNull() ?: return "{\"ok\":false,\"reason\":\"runner_unavailable\"}"
+        return "{\"ok\":${result.ok},\"output\":\"${jsonEscape(result.output)}\",\"reason\":${jsonString(result.reason)}}"
+    }
+
+    @JavascriptInterface
+    fun listNotes(): String {
+        val store = noteStore ?: return "{\"error\":\"not_configured\"}"
+        val json = store.all().joinToString(",") { note ->
+            "{\"id\":${note.id},\"title\":\"${jsonEscape(note.title)}\",\"body\":\"${jsonEscape(note.body)}\",\"updatedAt\":${note.updatedAt}}"
+        }
+        return "{\"notes\":[$json]}"
+    }
+
+    @JavascriptInterface
+    fun addNote(title: String, body: String): String {
+        val store = noteStore ?: return "{\"error\":\"not_configured\"}"
+        return if (store.insert(title, body) > 0) "{\"ok\":true}" else "{\"ok\":false}"
+    }
+
+    @JavascriptInterface
+    fun deleteNote(id: Long): String {
+        val store = noteStore ?: return "{\"error\":\"not_configured\"}"
+        return "{\"ok\":${store.delete(id)}}"
+    }
+
+    @JavascriptInterface
+    fun listSnippets(): String {
+        val store = snippetStore ?: return "{\"error\":\"not_configured\"}"
+        val json = store.all().joinToString(",") { s ->
+            "{\"id\":${s.id},\"name\":\"${jsonEscape(s.name)}\",\"code\":\"${jsonEscape(s.code)}\",\"language\":\"${jsonEscape(s.language)}\"}"
+        }
+        return "{\"snippets\":[$json]}"
+    }
+
+    @JavascriptInterface
+    fun addSnippet(name: String, code: String, language: String): String {
+        val store = snippetStore ?: return "{\"error\":\"not_configured\"}"
+        return if (store.insert(name, code, language) > 0) "{\"ok\":true}" else "{\"ok\":false}"
+    }
+
+    @JavascriptInterface
+    fun deleteSnippet(id: Long): String {
+        val store = snippetStore ?: return "{\"error\":\"not_configured\"}"
+        return "{\"ok\":${store.delete(id)}}"
     }
 
     @JavascriptInterface

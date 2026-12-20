@@ -11,6 +11,15 @@ class TermuxCommandRunner(
     },
     private val nowAfterExec: (() -> Long)? = null
 ) : CommandRunner {
+    constructor() : this(
+        { System.currentTimeMillis() },
+        { command ->
+            Runtime.getRuntime().exec(arrayOf("sh", "-c", command))
+                .inputStream.bufferedReader().use { it.readText() }
+        },
+        null
+    )
+
     override fun run(command: String): CommandResult {
         if (!CommandAllowlist.isAllowed(command)) {
             return CommandResult(ok = false, reason = "not_allowed")

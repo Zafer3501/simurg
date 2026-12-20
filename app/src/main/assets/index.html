@@ -17,6 +17,30 @@
     <input id="daily-due" type="datetime-local" required>
     <button type="submit">Ekle</button>
   </form>
+  <h2>Kargo aşaması</h2>
+  <div id="cargo-card"></div>
+  <h2>Notlar</h2>
+  <div id="notes-card"></div>
+  <form id="note-form">
+    <input id="note-title" type="text" placeholder="Not başlığı" required>
+    <input id="note-body" type="text" placeholder="İçerik" required>
+    <button type="submit">Not ekle</button>
+  </form>
+  <h2>Snippetlar</h2>
+  <div id="snippets-card"></div>
+  <form id="snippet-form">
+    <input id="snippet-name" type="text" placeholder="Ad" required>
+    <input id="snippet-code" type="text" placeholder="Kod" required>
+    <input id="snippet-language" type="text" placeholder="Dil" value="kotlin" required>
+    <button type="submit">Snippet ekle</button>
+  </form>
+  <h2>Komut</h2>
+  <div id="command-card"></div>
+  <form id="command-form">
+    <input id="command-input" type="text" placeholder="İzinli komut (örn. claude --version)" required>
+    <button type="submit" id="command-submit">Komut metnini panoya kopyala</button>
+  </form>
+  <pre id="command-output"></pre>
   <h2>İzinler</h2>
   <div id="permissions"></div>
   <script src="app.js"></script>

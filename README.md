@@ -1,8 +1,8 @@
-# Simurg — Çekirdek (Plan 1/4)
+# Simurg — Telefon Asistanı (Plan 1–4)
 
-Telefon asistanı: WebView arayüzü, uygulama içi `127.0.0.1:8765` servisi, imzalı modül kaydı, izin paneli ve günlük iş/alarım çekirdeği.
+Telefon asistanı: WebView arayüzü, uygulama içi `127.0.0.1:8765` salt-okunur servisi, imzalı modül kaydı, izin paneli, günlük iş/alarım, yerel veri modülleri, dış beslemeler ve akış (kargo/kodlama/Termux) kartları.
 
-## Derleme
+## Derleme ve doğrulama
 
 ```bash
 export ANDROID_HOME="$HOME/tools/android-sdk"
@@ -11,42 +11,46 @@ export ANDROID_HOME="$HOME/tools/android-sdk"
 ```
 
 APK'lar:
-- `app/build/outputs/apk/a/debug/app-a-debug.apk` — **Simurg** (güvenli)
-- `app/build/outputs/apk/b/debug/app-b-debug.apk` — **Simurg B** (komut yetkili)
+- `app/build/outputs/apk/a/debug/app-a-debug.apk` — **Simurg** (güvenli): komut yürütmez, panoya kopyalar/Termux açar.
+- `app/build/outputs/apk/b/debug/app-b-debug.apk` — **Simurg B** (komut yetkili): allowlist'li komut çalıştırır.
+
+`adb` gerektiğinde cihazda Termux akışı doğrulanır; host'ta yalnızca JVM birim testleri/derleme çalışır.
 
 ## Kurulum ve izinler
 
-1. APK'yı cihaza kur: `pm install -r app-a-debug.apk` (veya dosya yöneticisi).
-2. Uygulamayı aç; izin kartlarından şunları ver:
-   - Bildirim erişimi (Ayarlar → Bildirim erişimi → Simurg)
-   - SMS / Arama kayıtları / Takvim
-   - Bildirim gönderme (Android 13+)
-   - Kesin alarm (`SCHEDULE_EXACT_ALARM`)
-   - Konum (opsiyonel; deprem için v1'de zorunlu değil)
-3. EMUI: **Ayarlar → Pil → Pil optimizasyonu hariç tut** ve **Otomatik başlat** kartlarını aç; otherwise arka plan servis öldürülür.
+1. APK'yı kur: `pm install -r app-a-debug.apk` (veya dosya yöneticisi).
+2. İzin kartlarından: bildirim erişimi, SMS/arama/takvim, bildirim gönderme (Android 13+), kesin alarm, konum (hava için).
+3. EMUI: **Pil → Pil optimizasyonu hariç tut** ve **Otomatik başlat** açık; aksi halde arka plan servis ölür.
 
 ## A / B farkı
 
 | | Simurg (A) | Simurg B |
 |---|---|---|
 | İzin/modül/8765 çekirdeği | Var | Var |
-| Komut çalıştırma | Yok | Allowlist'li (`claude`, `opencode`, `git status`, `npx claude-mem doctor`) |
-| Gereksinim | Her Android cihaz | Termux + Termux:Tasker, harici uygulama izni |
+| Komut akışı | Panoya kopyala + Termux aç; Enter kullanıcıda | Allowlist'li doğrudan çalıştırma |
+| Allowlist | — | `claude`, `opencode`, `gemini`, `git status`, `npx claude-mem doctor`, `--version` girdileri |
 | Timeout / çıktı sınırı | — | 30 sn / 65536 bayt |
+| Gereksinim | Her Android cihaz | Termux + Termux:Tasker, harici uygulama izni |
 
-İki APK ayrı `applicationId` (`com.simurg.asistani.a` / `.b`) ile yan yana kurulabilir.
+Farklı `applicationId` (`com.simurg.asistani.a` / `.b`) ile yan yana kurulabilir.
 
 ## Yerel API (yalnızca localhost)
 
-Servis uygulama açıkken foreground bildirimiyle çalışır.
+Servis uygulama açıkken foreground bildirimiyle çalışır (8765 → Bildirim Merkezi, kasıtlı).
 
 - `GET http://127.0.0.1:8765/` → `{"status":"ok","modules":[...]}`
 - `GET /api/modules` → kayıtlı modüller
-- `GET /api/data/{modul}` → modül verisi
+- `GET /api/data/{modul}` → modül verisi (izin kapılı)
 - `POST /api/action/{modul}` → UI onayı olmadan **403**
 
-LAN IP üzerinden erşim kapalıdır (`BIND_ADDRESS = 127.0.0.1`). Varsayılan salt okunur: SMS gönderme/yapma yok.
+`BIND_ADDRESS = 127.0.0.1`; LAN erişimi yok. Varsayılan salt okunur; dışa veri/şifre gönderilmez (çeviri/AI için kullanıcı sunucusu/anahtarı gerekir, sır düz metne yazılmaz).
 
-## Kalan planlar
+## Modül kartları
 
-Plan 2 (yerel veri modülleri), Plan 3 (dış beslemeler), Plan 4 (akış modülleri) bu çekirdeğin üzerine yazılacak.
+- **Plan 1/2 çekirdek:** bildirim merkezi, SMS/arama, teknik durum, takvim, günlük işler + alarım.
+- **Plan 3 dış beslemeler:** hava durumu (Open-Meteo; LOCATION izin kapısı), deprem ağı (AFAD → USGS yedeği; eşik/dedupe), çeviri (kullanıcı sunucusu; varsayılan "kurulum gerekli"), AI güncellemeleri (GitHub releases + CLI sürüm takibi).
+- **Plan 4 akış:** kargo aşaması (bildirimlerden kural tabanlı), notlar/snippetlar (yerel SQLite), komut kartı (A: pano/Termux, B: allowlist'li runner).
+
+## Cihazda kalan doğrulamalar
+
+WorkManager periyodik işler, gerçek konum, afad/usgs canlı ağ, bildirim kanalı tetikleme, Termux:Tasker manifest sözleşmesi ve Keystore destekli `TokenStore` cihaz üzerinde doğrulanmalı. Bu depoda saf mantık + JVM testleri ve derleme doğrulanır; `adb` yoksa cihaz adımı atlanır.

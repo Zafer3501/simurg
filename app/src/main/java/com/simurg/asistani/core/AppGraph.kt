@@ -27,4 +27,6 @@ class AppGraph(
         dailyTaskStore,
         AlarmScheduler({ gate.isGranted(SimurgPermission.SCHEDULE_EXACT_ALARM) }, AndroidAlarmSetter(context))
     )
+    val noteStore = com.simurg.asistani.modules.notes.NoteStore(dbHelper.writableDatabase)
+    val snippetStore = com.simurg.asistani.modules.notes.SnippetStore(dbHelper.writableDatabase)
 }
