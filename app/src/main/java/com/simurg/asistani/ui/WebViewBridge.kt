@@ -16,7 +16,7 @@ object WebViewAllowlist {
     private val ALLOWED = setOf(
         "getStatus", "listModules", "openPermissionSettings",
         "listDailyTasks", "addDailyTask", "completeDailyTask",
-        "getTranslationStatus"
+        "getTranslationStatus", "copyCommandForTermux", "openTermuxWithCommand"
     )
 
     fun isAllowed(method: String): Boolean = method in ALLOWED
@@ -92,6 +92,28 @@ class WebViewBridge(
         val status = if (configured) "configured" else "setup_required"
         return "{\"status\":\"$status\"}"
     }
+
+    @JavascriptInterface
+    fun copyCommandForTermux(command: String): String {
+        val ctx = context ?: return "{\"ok\":false,\"reason\":\"no_context\"}"
+        val clipboard = ctx.getSystemService(Context.CLIPBOARD_SERVICE) as? android.content.ClipboardManager
+            ?: return "{\"ok\":false,\"reason\":\"no_clipboard\"}"
+        val result = com.simurg.asistani.runner.ClipboardCommandRunner { text ->
+            val clip = android.content.ClipData.newPlainText("simurg-command", text)
+            clipboard.setPrimaryClip(clip)
+        }.run(command)
+        return "{\"ok\":${result.ok},\"reason\":${jsonString(result.reason)}}"
+    }
+
+    @JavascriptInterface
+    fun openTermuxWithCommand(command: String): String {
+        val ctx = context ?: return "{\"ok\":false,\"reason\":\"no_context\"}"
+        val opened = com.simurg.asistani.runner.TermuxIntentOpener(ctx).openTermux(command)
+        return "{\"ok\":$opened}"
+    }
+
+    private fun jsonString(value: String?): String =
+        if (value == null) "null" else "\"" + value.replace("\\", "\\\\").replace("\"", "\\\"") + "\""
 
     private fun appDetailsIntent(context: Context): Intent =
         Intent(

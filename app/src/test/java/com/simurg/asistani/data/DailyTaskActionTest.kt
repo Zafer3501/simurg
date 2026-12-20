@@ -75,6 +75,8 @@ class DailyTaskActionTest {
     fun allowlistIncludesAddDailyTaskAndRejectsDeleteAll() {
         assertTrue(com.simurg.asistani.ui.WebViewAllowlist.isAllowed("addDailyTask"))
         assertTrue(com.simurg.asistani.ui.WebViewAllowlist.isAllowed("getTranslationStatus"))
+        assertTrue(com.simurg.asistani.ui.WebViewAllowlist.isAllowed("copyCommandForTermux"))
+        assertTrue(com.simurg.asistani.ui.WebViewAllowlist.isAllowed("openTermuxWithCommand"))
         assertFalse(com.simurg.asistani.ui.WebViewAllowlist.isAllowed("deleteAll"))
     }
 }
