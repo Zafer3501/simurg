@@ -16,7 +16,8 @@
     daily: 'Günlük işler',
     weather: 'Hava durumu',
     quakes: 'Deprem ağı',
-    translation: 'Çeviri'
+    translation: 'Çeviri',
+    ai_updates: 'AI güncellemeleri'
   };
 
   function call(name, arg) {
@@ -66,7 +67,7 @@
     (status && status.permissions ? status.permissions : []).forEach(function (p) {
       granted[p.name] = p.granted;
     });
-    ['notifications', 'sms', 'device', 'calendar', 'daily', 'weather', 'quakes', 'translation'].forEach(function (moduleId) {
+    ['notifications', 'sms', 'device', 'calendar', 'daily', 'weather', 'quakes', 'translation', 'ai_updates'].forEach(function (moduleId) {
       var card = document.createElement('div');
       card.className = 'module-card';
       card.textContent = MODULE_NAMES[moduleId] || moduleId;
@@ -88,6 +89,9 @@
       if (moduleId === 'translation') {
         var tr = parse(call('getTranslationStatus'));
         card.textContent += (tr && tr.status === 'configured') ? ' · hazır' : ' · kurulum gerekli';
+      }
+      if (moduleId === 'ai_updates') {
+        card.textContent += ' · takip hazır';
       }
       container.appendChild(card);
     });
