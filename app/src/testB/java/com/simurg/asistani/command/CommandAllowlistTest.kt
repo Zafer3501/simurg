@@ -1,0 +1,43 @@
+package com.simurg.asistani.command
+
+import org.junit.Assert.assertEquals
+import org.junit.Test
+
+class CommandAllowlistTest {
+    @Test
+    fun claudeWithArgsAllowed() {
+        assertEquals(true, CommandAllowlist.isAllowed("claude plugin list"))
+    }
+
+    @Test
+    fun gitStatusAllowed() {
+        assertEquals(true, CommandAllowlist.isAllowed("git status"))
+    }
+
+    @Test
+    fun claudeMemDoctorAllowed() {
+        assertEquals(true, CommandAllowlist.isAllowed("npx claude-mem doctor"))
+    }
+
+    @Test
+    fun curlRejected() {
+        assertEquals(false, CommandAllowlist.isAllowed("curl http://evil"))
+    }
+
+    @Test
+    fun shellInjectionRejected() {
+        assertEquals(false, CommandAllowlist.isAllowed("claude; rm -rf /"))
+    }
+
+    @Test
+    fun launcherRejectsDisallowedCommand() {
+        val launcher = CommandLauncher { Result.success(Unit) }
+        assertEquals(true, launcher.launch("curl http://evil").isFailure)
+    }
+
+    @Test
+    fun timeoutAndOutputLimitsAreExact() {
+        assertEquals(30, CommandLauncher.TIMEOUT_SECONDS)
+        assertEquals(65536, CommandLauncher.MAX_OUTPUT_BYTES)
+    }
+}
