@@ -8,6 +8,15 @@
 <body>
   <h1 id="app-name">Simurg</h1>
   <p id="status">Yükleniyor...</p>
+  <h2>Modüller</h2>
+  <div id="module-cards"></div>
+  <h2>Günlük işler</h2>
+  <div id="daily-tasks"></div>
+  <form id="daily-form">
+    <input id="daily-title" type="text" placeholder="İş başlığı" required>
+    <input id="daily-due" type="datetime-local" required>
+    <button type="submit">Ekle</button>
+  </form>
   <h2>İzinler</h2>
   <div id="permissions"></div>
   <script src="app.js"></script>

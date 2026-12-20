@@ -8,6 +8,13 @@
     SCHEDULE_EXACT_ALARM: 'Kesin alarm',
     LOCATION: 'Konum'
   };
+  var MODULE_NAMES = {
+    notifications: 'Bildirim merkezi',
+    sms: 'SMS ve arama kayıtları',
+    device: 'Teknik durum',
+    calendar: 'Takvim',
+    daily: 'Günlük işler'
+  };
 
   function call(name, arg) {
     if (!window.Simurg || typeof window.Simurg[name] !== 'function') return null;
@@ -22,16 +29,16 @@
     try { return raw ? JSON.parse(raw) : null; } catch (e) { return null; }
   }
 
-  function render() {
-    var status = parse(call('getStatus'));
-    var modules = parse(call('listModules'));
+  function renderStatus(status, modules) {
     var statusEl = document.getElementById('status');
     if (statusEl) {
       statusEl.textContent = status
         ? 'Modüller: ' + (modules && modules.modules ? modules.modules.length : 0)
         : 'Yerel köprü hazır değil';
     }
+  }
 
+  function renderPermissions(status) {
     var container = document.getElementById('permissions');
     if (!container || !status || !status.permissions) return;
     container.innerHTML = '';
@@ -46,6 +53,83 @@
       });
       container.appendChild(card);
     });
+  }
+
+  function renderModules(status, modules) {
+    var container = document.getElementById('module-cards');
+    if (!container || !modules) return;
+    container.innerHTML = '';
+    var granted = {};
+    (status && status.permissions ? status.permissions : []).forEach(function (p) {
+      granted[p.name] = p.granted;
+    });
+    ['notifications', 'sms', 'device', 'calendar', 'daily'].forEach(function (moduleId) {
+      var card = document.createElement('div');
+      card.className = 'module-card';
+      card.textContent = MODULE_NAMES[moduleId] || moduleId;
+      if (moduleId === 'daily' && !granted.SCHEDULE_EXACT_ALARM) {
+        card.textContent += ' · izin gerekli →';
+        card.addEventListener('click', function () { call('openPermissionSettings', 'SCHEDULE_EXACT_ALARM'); });
+      }
+      container.appendChild(card);
+    });
+  }
+
+  function renderDailyTasks() {
+    var list = document.getElementById('daily-tasks');
+    if (!list) return;
+    var raw = parse(call('listDailyTasks'));
+    list.innerHTML = '';
+    if (!raw || !raw.tasks) {
+      list.textContent = 'Günlük işler yüklenemedi';
+      return;
+    }
+    if (raw.tasks.length === 0) {
+      list.textContent = 'Henüz iş yok';
+      return;
+    }
+    raw.tasks.forEach(function (task) {
+      var item = document.createElement('div');
+      item.className = 'task';
+      var label = task.title + (task.done ? ' ✓' : '');
+      item.textContent = label;
+      if (!task.done) {
+        var btn = document.createElement('button');
+        btn.type = 'button';
+        btn.textContent = 'Bitti';
+        btn.addEventListener('click', function () {
+          call('completeDailyTask', task.id);
+          renderDailyTasks();
+        });
+        item.appendChild(btn);
+      }
+      list.appendChild(item);
+    });
+  }
+
+  function wireDailyForm() {
+    var form = document.getElementById('daily-form');
+    if (!form) return;
+    form.addEventListener('submit', function (event) {
+      event.preventDefault();
+      var title = document.getElementById('daily-title').value.trim();
+      var due = document.getElementById('daily-due').value;
+      if (!title || !due) return;
+      var dueAtMillis = new Date(due).getTime();
+      call('addDailyTask', title, dueAtMillis);
+      form.reset();
+      renderDailyTasks();
+    });
+  }
+
+  function render() {
+    var status = parse(call('getStatus'));
+    var modules = parse(call('listModules'));
+    renderStatus(status, modules);
+    renderModules(status, modules);
+    renderPermissions(status);
+    renderDailyTasks();
+    wireDailyForm();
   }
 
   render();
