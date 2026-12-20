@@ -30,6 +30,18 @@ class CommandAllowlistTest {
     }
 
     @Test
+    fun newlineAndSingleAmpersandInjectionRejected() {
+        assertEquals(false, CommandAllowlist.isAllowed("claude\nrm -rf /"))
+        assertEquals(false, CommandAllowlist.isAllowed("claude & whoami"))
+    }
+
+    @Test
+    fun redirectionInjectionRejected() {
+        assertEquals(false, CommandAllowlist.isAllowed("claude > /tmp/pwn"))
+        assertEquals(false, CommandAllowlist.isAllowed("git status < /etc/passwd"))
+    }
+
+    @Test
     fun launcherRejectsDisallowedCommand() {
         val launcher = CommandLauncher { Result.success(Unit) }
         assertEquals(true, launcher.launch("curl http://evil").isFailure)

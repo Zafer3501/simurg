@@ -8,6 +8,10 @@ data class ModuleManifest(
     val contentHash: String,
     val signature: String
 ) {
+    fun canonicalPayload(): String = listOf(
+        id, name, version.toString(), permissions.joinToString(","), contentHash
+    ).joinToString("|")
+
     companion object {
         val KNOWN_PERMISSIONS: Set<String> = setOf(
             "NOTIFICATION_LISTENER",

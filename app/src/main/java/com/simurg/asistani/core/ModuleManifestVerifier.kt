@@ -11,7 +11,7 @@ class ModuleManifestVerifier {
         val key = KeyFactory.getInstance("RSA").generatePublic(X509EncodedKeySpec(keyBytes))
         val verifier = Signature.getInstance("SHA256withRSA")
         verifier.initVerify(key)
-        verifier.update(manifest.contentHash.toByteArray(Charsets.UTF_8))
+        verifier.update(manifest.canonicalPayload().toByteArray(Charsets.UTF_8))
         verifier.verify(Base64.getDecoder().decode(manifest.signature))
     } catch (_: Exception) {
         false

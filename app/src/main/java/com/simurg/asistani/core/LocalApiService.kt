@@ -9,6 +9,7 @@ import android.content.Context
 import android.content.Intent
 import android.os.Build
 import android.os.IBinder
+import android.util.Log
 import com.simurg.asistani.MainActivity
 import fi.iki.elonen.NanoHTTPD
 import fi.iki.elonen.NanoHTTPD.Response.Status
@@ -20,7 +21,8 @@ class LocalApiService : Service() {
         super.onCreate()
         createChannel()
         val registry = ModuleRegistry()
-        val router = LocalApiRouter(registry)
+        val gate = PermissionGate { permission -> PermissionChecker.isGranted(this, permission) }
+        val router = LocalApiRouter(registry, gate)
         server = object : NanoHTTPD(LocalApiRouter.BIND_ADDRESS, LocalApiRouter.PORT) {
             override fun serve(session: IHTTPSession): Response {
                 val response = router.handle(session.method.name, session.uri)
@@ -32,8 +34,14 @@ class LocalApiService : Service() {
                 }
                 return newFixedLengthResponse(status, "application/json", response.body)
             }
-        }.also { it.start() }
+        }
         startForeground(NOTIFICATION_ID, buildNotification())
+        try {
+            server?.start()
+        } catch (e: Exception) {
+            Log.e(TAG, "8765 bağlanamadı (başka uygulama portu kullanıyor olabilir)", e)
+            stopSelf()
+        }
     }
 
     private fun createChannel() {
@@ -82,6 +90,7 @@ class LocalApiService : Service() {
     }
 
     companion object {
+        private const val TAG = "LocalApiService"
         private const val CHANNEL_ID = "simurg-service"
         private const val NOTIFICATION_ID = 1001
 

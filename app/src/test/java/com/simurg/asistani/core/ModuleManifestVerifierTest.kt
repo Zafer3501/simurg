@@ -23,21 +23,24 @@ class ModuleManifestVerifierTest {
         verifier = ModuleManifestVerifier()
     }
 
-    private fun sign(contentHash: String): String {
+    private fun sign(payload: String): String {
         val signer = Signature.getInstance("SHA256withRSA")
         signer.initSign(keyPair.private)
-        signer.update(contentHash.toByteArray(Charsets.UTF_8))
+        signer.update(payload.toByteArray(Charsets.UTF_8))
         return Base64.getEncoder().encodeToString(signer.sign())
     }
 
-    private fun validManifest() = ModuleManifest(
-        id = "notification-center",
-        name = "Bildirim merkezi",
-        version = 1,
-        permissions = listOf("NOTIFICATION_LISTENER"),
-        contentHash = "abc123",
-        signature = sign("abc123")
-    )
+    private fun validManifest(): ModuleManifest {
+        val draft = ModuleManifest(
+            id = "notification-center",
+            name = "Bildirim merkezi",
+            version = 1,
+            permissions = listOf("NOTIFICATION_LISTENER"),
+            contentHash = "abc123",
+            signature = ""
+        )
+        return draft.copy(signature = sign(draft.canonicalPayload()))
+    }
 
     @Test
     fun validSignatureAndHashPass() {
@@ -47,6 +50,14 @@ class ModuleManifestVerifierTest {
     @Test
     fun tamperedHashFails() {
         val manifest = validManifest().copy(contentHash = "tampered")
+        assertEquals(false, verifier.isValid(manifest, publicKeyEncoded))
+    }
+
+    @Test
+    fun tamperedPermissionsInvalidateSignature() {
+        val manifest = validManifest().copy(
+            permissions = listOf("READ_SMS", "READ_CALL_LOG")
+        )
         assertEquals(false, verifier.isValid(manifest, publicKeyEncoded))
     }
 

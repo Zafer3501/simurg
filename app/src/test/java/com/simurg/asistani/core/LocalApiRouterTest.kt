@@ -1,17 +1,18 @@
 package com.simurg.asistani.core
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class LocalApiRouterTest {
-    private val registry = ModuleRegistry(ModuleManifestVerifier(), "dummy-public-key")
-    private val router = LocalApiRouter(registry)
+    private val registry = ModuleRegistry()
+    private val router = LocalApiRouter(registry, PermissionGate { true })
 
     @Test
     fun healthEndpointReturnsOk() {
         val response = router.handle("GET", "/")
         assertEquals(200, response.status)
-        assertEquals(true, response.body.contains("\"status\":\"ok\""))
+        assertTrue(response.body.contains("\"status\":\"ok\""))
     }
 
     @Test
@@ -20,8 +21,17 @@ class LocalApiRouterTest {
     }
 
     @Test
-    fun smsDataEndpointReturnsOk() {
+    fun smsDataEndpointReturnsOkWhenPermissionGranted() {
         assertEquals(200, router.handle("GET", "/api/data/sms").status)
+    }
+
+    @Test
+    fun smsDataWithoutPermissionReturns403() {
+        val gated = LocalApiRouter(registry, PermissionGate { false })
+        val response = gated.handle("GET", "/api/data/sms")
+        assertEquals(403, response.status)
+        assertTrue(response.body.contains("permission_required"))
+        assertTrue(response.body.contains("READ_SMS"))
     }
 
     @Test

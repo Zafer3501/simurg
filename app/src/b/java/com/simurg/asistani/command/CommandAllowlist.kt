@@ -4,11 +4,11 @@ object CommandAllowlist {
     val BASE_COMMANDS: Set<String> = setOf(
         "claude", "opencode", "git status", "npx claude-mem doctor"
     )
-    private val FORBIDDEN = listOf(";", "&&", "|", "`", "$")
+    private val SAFE_CHARS = Regex("^[A-Za-z0-9 _./:-]+$")
 
     fun isAllowed(command: String): Boolean {
         if (command.isBlank()) return false
-        if (FORBIDDEN.any { it in command }) return false
+        if (!SAFE_CHARS.matches(command)) return false
         return BASE_COMMANDS.any { base ->
             command == base || command.startsWith("$base ")
         }

@@ -8,14 +8,14 @@ import org.junit.Test
 class AlarmSchedulerTest {
     @Test
     fun exactPermissionMissingFails() {
-        val scheduler = AlarmScheduler { false }
+        val scheduler = AlarmScheduler(canScheduleExact = { false })
         val task = DailyTask(1, "Görev", 1000L, false)
         assertEquals(true, scheduler.schedule(task).isFailure)
     }
 
     @Test
     fun exactPermissionGrantedSucceeds() {
-        val scheduler = AlarmScheduler { true }
+        val scheduler = AlarmScheduler(canScheduleExact = { true })
         val task = DailyTask(1, "Görev", 1000L, false)
         assertEquals(true, scheduler.schedule(task).isSuccess)
     }

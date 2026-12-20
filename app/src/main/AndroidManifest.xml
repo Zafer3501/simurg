@@ -26,6 +26,10 @@
         <service
             android:name=".core.LocalApiService"
             android:exported="false" />
+
+        <receiver
+            android:name=".alarms.AlarmReceiver"
+            android:exported="false" />
     </application>
 
 </manifest>

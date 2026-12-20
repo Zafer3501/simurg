@@ -6,10 +6,12 @@ enum class SimurgPermission {
 }
 
 class PermissionGate(private val isGranted: (SimurgPermission) -> Boolean) {
+    fun isGranted(permission: SimurgPermission): Boolean = isGranted.invoke(permission)
+
     fun missingFor(modules: List<ModuleManifest>): List<SimurgPermission> {
         val requested = modules.flatMap { it.permissions }
             .mapNotNull { name -> runCatching { SimurgPermission.valueOf(name) }.getOrNull() }
             .toSet()
-        return requested.filterNot(isGranted).toList()
+        return requested.filterNot { isGranted(it) }.toList()
     }
 }
