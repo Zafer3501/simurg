@@ -14,7 +14,8 @@
     device: 'Teknik durum',
     calendar: 'Takvim',
     daily: 'Günlük işler',
-    weather: 'Hava durumu'
+    weather: 'Hava durumu',
+    quakes: 'Deprem ağı'
   };
 
   function call(name, arg) {
@@ -64,7 +65,7 @@
     (status && status.permissions ? status.permissions : []).forEach(function (p) {
       granted[p.name] = p.granted;
     });
-    ['notifications', 'sms', 'device', 'calendar', 'daily', 'weather'].forEach(function (moduleId) {
+    ['notifications', 'sms', 'device', 'calendar', 'daily', 'weather', 'quakes'].forEach(function (moduleId) {
       var card = document.createElement('div');
       card.className = 'module-card';
       card.textContent = MODULE_NAMES[moduleId] || moduleId;
@@ -79,6 +80,9 @@
         } else {
           card.textContent += ' · veri yok';
         }
+      }
+      if (moduleId === 'quakes') {
+        card.textContent += ' · AFAD/USGS izlemede';
       }
       container.appendChild(card);
     });

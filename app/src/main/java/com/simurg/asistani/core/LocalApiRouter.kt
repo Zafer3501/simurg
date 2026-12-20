@@ -38,5 +38,6 @@ class LocalApiRouter(
             "daily" to SimurgPermission.SCHEDULE_EXACT_ALARM,
             "weather" to SimurgPermission.LOCATION
         )
+        // quakes: no permission required
     }
 }

@@ -16,15 +16,24 @@ class DbHelper(context: Context) : SQLiteOpenHelper(context, DB_NAME, null, DB_V
             )
             """.trimIndent()
         )
+        db.execSQL(
+            """
+            CREATE TABLE quake_sent (
+                key TEXT PRIMARY KEY,
+                sent_at_millis INTEGER NOT NULL
+            )
+            """.trimIndent()
+        )
     }
 
     override fun onUpgrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) {
         db.execSQL("DROP TABLE IF EXISTS daily_tasks")
+        db.execSQL("DROP TABLE IF EXISTS quake_sent")
         onCreate(db)
     }
 
     companion object {
         private const val DB_NAME = "simurg.db"
-        private const val DB_VERSION = 1
+        private const val DB_VERSION = 2
     }
 }
