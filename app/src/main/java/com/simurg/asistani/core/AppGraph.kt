@@ -1,6 +1,11 @@
 package com.simurg.asistani.core
 
 import android.content.Context
+import com.simurg.asistani.alarms.AndroidAlarmSetter
+import com.simurg.asistani.alarms.AlarmScheduler
+import com.simurg.asistani.data.DailyTaskActions
+import com.simurg.asistani.data.DailyTaskStore
+import com.simurg.asistani.data.DbHelper
 
 class AppGraph(
     context: Context,
@@ -15,4 +20,11 @@ class AppGraph(
     val gate: PermissionGate = PermissionGate { permission ->
         PermissionChecker.isGranted(context, permission)
     }
+
+    val dbHelper = DbHelper(context)
+    val dailyTaskStore = DailyTaskStore(dbHelper.writableDatabase)
+    val dailyTaskActions = DailyTaskActions(
+        dailyTaskStore,
+        AlarmScheduler({ gate.isGranted(SimurgPermission.SCHEDULE_EXACT_ALARM) }, AndroidAlarmSetter(context))
+    )
 }

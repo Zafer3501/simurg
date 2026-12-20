@@ -9,9 +9,14 @@ import android.webkit.JavascriptInterface
 import com.simurg.asistani.core.ModuleRegistry
 import com.simurg.asistani.core.PermissionGate
 import com.simurg.asistani.core.SimurgPermission
+import com.simurg.asistani.data.DailyTaskActions
+import com.simurg.asistani.data.DailyTaskStore
 
 object WebViewAllowlist {
-    private val ALLOWED = setOf("getStatus", "listModules", "openPermissionSettings")
+    private val ALLOWED = setOf(
+        "getStatus", "listModules", "openPermissionSettings",
+        "listDailyTasks", "addDailyTask", "completeDailyTask"
+    )
 
     fun isAllowed(method: String): Boolean = method in ALLOWED
 }
@@ -19,7 +24,9 @@ object WebViewAllowlist {
 class WebViewBridge(
     private val gate: PermissionGate,
     private val registry: ModuleRegistry,
-    private val context: Context? = null
+    private val context: Context? = null,
+    private val dailyTaskStore: DailyTaskStore? = null,
+    private val dailyTaskActions: DailyTaskActions? = null
 ) {
     @JavascriptInterface
     fun getStatus(): String {
@@ -54,9 +61,35 @@ class WebViewBridge(
         return permission.name
     }
 
+    @JavascriptInterface
+    fun listDailyTasks(): String {
+        val store = dailyTaskStore ?: return "{\"error\":\"not_configured\"}"
+        val json = store.all().joinToString(",") { task ->
+            "{\"id\":${task.id},\"title\":\"${jsonEscape(task.title)}\",\"dueAtMillis\":${task.dueAtMillis},\"done\":${task.done}}"
+        }
+        return "{\"tasks\":[$json]}"
+    }
+
+    @JavascriptInterface
+    fun addDailyTask(title: String, dueAtMillis: Long): String {
+        val actions = dailyTaskActions ?: return "{\"error\":\"not_configured\"}"
+        return if (actions.add(title, dueAtMillis).isSuccess) "{\"ok\":true}" else "{\"ok\":false}"
+
+    }
+
+    @JavascriptInterface
+    fun completeDailyTask(id: Long): String {
+        val actions = dailyTaskActions ?: return "{\"error\":\"not_configured\"}"
+        return if (actions.complete(id).isSuccess) "{\"ok\":true}" else "{\"ok\":false}"
+
+    }
+
     private fun appDetailsIntent(context: Context): Intent =
         Intent(
             Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
             Uri.parse("package:${context.packageName}")
         )
+
+    private fun jsonEscape(value: String): String =
+        value.replace("\\", "\\\\").replace("\"", "\\\"").replace("\n", "\\n")
 }

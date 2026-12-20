@@ -33,6 +33,6 @@ class LocalApiRouter(
         const val BIND_ADDRESS = "127.0.0.1"
         const val PORT = 8765
         private val MODULE_ID = Regex("^[A-Za-z0-9_-]+$")
-        private val MODULE_PERMISSIONS = mapOf("sms" to SimurgPermission.READ_SMS)
+        private val MODULE_PERMISSIONS = mapOf("sms" to SimurgPermission.READ_SMS, "daily" to SimurgPermission.SCHEDULE_EXACT_ALARM)
     }
 }
