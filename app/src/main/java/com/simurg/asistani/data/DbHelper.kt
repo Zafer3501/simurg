@@ -1,0 +1,30 @@
+package com.simurg.asistani.data
+
+import android.content.Context
+import android.database.sqlite.SQLiteDatabase
+import android.database.sqlite.SQLiteOpenHelper
+
+class DbHelper(context: Context) : SQLiteOpenHelper(context, DB_NAME, null, DB_VERSION) {
+    override fun onCreate(db: SQLiteDatabase) {
+        db.execSQL(
+            """
+            CREATE TABLE daily_tasks (
+                _id INTEGER PRIMARY KEY,
+                title TEXT NOT NULL,
+                due_at INTEGER NOT NULL,
+                done INTEGER NOT NULL DEFAULT 0
+            )
+            """.trimIndent()
+        )
+    }
+
+    override fun onUpgrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) {
+        db.execSQL("DROP TABLE IF EXISTS daily_tasks")
+        onCreate(db)
+    }
+
+    companion object {
+        private const val DB_NAME = "simurg.db"
+        private const val DB_VERSION = 1
+    }
+}
