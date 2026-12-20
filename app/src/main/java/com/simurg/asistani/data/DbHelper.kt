@@ -32,17 +32,27 @@ class DbHelper(context: Context) : SQLiteOpenHelper(context, DB_NAME, null, DB_V
             )
             """.trimIndent()
         )
+        db.execSQL(
+            """
+            CREATE TABLE IF NOT EXISTS cargo_rules (
+                id TEXT PRIMARY KEY,
+                keywords TEXT NOT NULL,
+                stage TEXT NOT NULL
+            )
+            """.trimIndent()
+        )
     }
 
     override fun onUpgrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) {
         db.execSQL("DROP TABLE IF EXISTS daily_tasks")
         db.execSQL("DROP TABLE IF EXISTS quake_sent")
         db.execSQL("DROP TABLE IF EXISTS ai_updates")
+        db.execSQL("DROP TABLE IF EXISTS cargo_rules")
         onCreate(db)
     }
 
     companion object {
         private const val DB_NAME = "simurg.db"
-        private const val DB_VERSION = 3
+        private const val DB_VERSION = 4
     }
 }

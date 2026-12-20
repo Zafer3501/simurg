@@ -13,7 +13,8 @@ object LocalModuleCatalog {
             ModuleSpec("weather", "Hava durumu", 1, listOf("LOCATION")),
             ModuleSpec("quakes", "Deprem ağı", 1, emptyList()),
             ModuleSpec("translation", "Çeviri", 1, emptyList()),
-            ModuleSpec("ai_updates", "AI güncellemeleri", 1, emptyList())
+            ModuleSpec("ai_updates", "AI güncellemeleri", 1, emptyList()),
+            ModuleSpec("cargo", "Kargo takibi", 1, listOf("NOTIFICATION_LISTENER"))
         )
         return specs.map { spec ->
             val draft = ModuleManifest(
