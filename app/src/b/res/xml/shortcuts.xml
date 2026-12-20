@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut
+        android:shortcutId="command"
+        android:enabled="true"
+        android:icon="@android:drawable/ic_menu_manage"
+        android:shortcutShortLabel="@string/shortcut_command_label"
+        android:shortcutLongLabel="@string/shortcut_command_long_label"
+        android:shortcutDisabledMessage="@string/shortcut_command_disabled">
+        <intent
+            android:action="android.intent.action.MAIN"
+            android:targetPackage="com.simurg.asistani.b"
+            android:targetClass="com.simurg.asistani.MainActivity" />
+    </shortcut>
+</shortcuts>
