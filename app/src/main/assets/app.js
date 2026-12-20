@@ -13,7 +13,8 @@
     sms: 'SMS ve arama kayıtları',
     device: 'Teknik durum',
     calendar: 'Takvim',
-    daily: 'Günlük işler'
+    daily: 'Günlük işler',
+    weather: 'Hava durumu'
   };
 
   function call(name, arg) {
@@ -63,13 +64,21 @@
     (status && status.permissions ? status.permissions : []).forEach(function (p) {
       granted[p.name] = p.granted;
     });
-    ['notifications', 'sms', 'device', 'calendar', 'daily'].forEach(function (moduleId) {
+    ['notifications', 'sms', 'device', 'calendar', 'daily', 'weather'].forEach(function (moduleId) {
       var card = document.createElement('div');
       card.className = 'module-card';
       card.textContent = MODULE_NAMES[moduleId] || moduleId;
       if (moduleId === 'daily' && !granted.SCHEDULE_EXACT_ALARM) {
         card.textContent += ' · izin gerekli →';
         card.addEventListener('click', function () { call('openPermissionSettings', 'SCHEDULE_EXACT_ALARM'); });
+      }
+      if (moduleId === 'weather') {
+        if (!granted.LOCATION) {
+          card.textContent += ' · izin gerekli →';
+          card.addEventListener('click', function () { call('openPermissionSettings', 'LOCATION'); });
+        } else {
+          card.textContent += ' · veri yok';
+        }
       }
       container.appendChild(card);
     });

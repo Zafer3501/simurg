@@ -40,6 +40,21 @@ class LocalApiRouterTest {
     }
 
     @Test
+    fun weatherDataWithoutLocationPermissionReturns403() {
+        val gated = LocalApiRouter(registry, PermissionGate { false })
+        val response = gated.handle("GET", "/api/data/weather")
+        assertEquals(403, response.status)
+        assertTrue(response.body.contains("permission_required"))
+        assertTrue(response.body.contains("LOCATION"))
+    }
+
+    @Test
+    fun weatherDataWithLocationPermissionReturnsOk() {
+        val response = router.handle("GET", "/api/data/weather")
+        assertEquals(200, response.status)
+    }
+
+    @Test
     fun unknownRouteReturns404() {
         assertEquals(404, router.handle("GET", "/bilinmeyen").status)
     }
