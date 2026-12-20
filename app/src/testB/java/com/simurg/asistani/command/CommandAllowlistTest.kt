@@ -20,6 +20,14 @@ class CommandAllowlistTest {
     }
 
     @Test
+    fun explicitVersionCommandsAllowed() {
+        assertEquals(true, CommandAllowlist.isAllowed("claude --version"))
+        assertEquals(true, CommandAllowlist.isAllowed("opencode --version"))
+        assertEquals(true, CommandAllowlist.isAllowed("gemini --version"))
+        assertEquals(true, CommandAllowlist.isAllowed("npx claude-mem --version"))
+    }
+
+    @Test
     fun curlRejected() {
         assertEquals(false, CommandAllowlist.isAllowed("curl http://evil"))
     }

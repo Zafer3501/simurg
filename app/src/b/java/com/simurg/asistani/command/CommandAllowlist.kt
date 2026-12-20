@@ -2,7 +2,9 @@ package com.simurg.asistani.command
 
 object CommandAllowlist {
     val BASE_COMMANDS: Set<String> = setOf(
-        "claude", "opencode", "git status", "npx claude-mem doctor"
+        "claude", "opencode", "gemini", "git status",
+        "npx claude-mem doctor", "npx claude-mem --version",
+        "claude --version", "opencode --version", "gemini --version"
     )
     private val SAFE_CHARS = Regex("^[A-Za-z0-9 _./:-]+$")
 
