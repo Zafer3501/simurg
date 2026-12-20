@@ -6,10 +6,10 @@ import org.junit.Test
 
 class LocalModuleCatalogTest {
     @Test
-    fun manifestsContainsSevenModulesInExpectedOrder() {
+    fun manifestsContainsEightModulesInExpectedOrder() {
         val modules = LocalModuleCatalog.manifests { "imza" }
-        assertEquals(7, modules.size)
-        assertEquals(listOf("notifications", "sms", "device", "calendar", "daily", "weather", "quakes"),
+        assertEquals(8, modules.size)
+        assertEquals(listOf("notifications", "sms", "device", "calendar", "daily", "weather", "quakes", "translation"),
             modules.map { it.id })
     }
 
@@ -23,6 +23,7 @@ class LocalModuleCatalogTest {
         assertEquals(listOf("SCHEDULE_EXACT_ALARM"), modules[4].permissions)
         assertEquals(listOf("LOCATION"), modules[5].permissions)
         assertEquals(emptyList<String>(), modules[6].permissions)
+        assertEquals(emptyList<String>(), modules[7].permissions)
     }
 
     @Test

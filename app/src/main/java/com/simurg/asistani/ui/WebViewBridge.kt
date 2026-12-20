@@ -15,7 +15,8 @@ import com.simurg.asistani.data.DailyTaskStore
 object WebViewAllowlist {
     private val ALLOWED = setOf(
         "getStatus", "listModules", "openPermissionSettings",
-        "listDailyTasks", "addDailyTask", "completeDailyTask"
+        "listDailyTasks", "addDailyTask", "completeDailyTask",
+        "getTranslationStatus"
     )
 
     fun isAllowed(method: String): Boolean = method in ALLOWED
@@ -82,6 +83,14 @@ class WebViewBridge(
         val actions = dailyTaskActions ?: return "{\"error\":\"not_configured\"}"
         return if (actions.complete(id).isSuccess) "{\"ok\":true}" else "{\"ok\":false}"
 
+    }
+
+    @JavascriptInterface
+    fun getTranslationStatus(): String {
+        // No endpoint/key configured by default; never store secrets in config.
+        val configured = com.simurg.asistani.modules.translation.TranslationSetupCheck.isConfigured("", "")
+        val status = if (configured) "configured" else "setup_required"
+        return "{\"status\":\"$status\"}"
     }
 
     private fun appDetailsIntent(context: Context): Intent =

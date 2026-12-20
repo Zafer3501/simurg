@@ -11,7 +11,8 @@ object LocalModuleCatalog {
             ModuleSpec("calendar", "Takvim", 1, listOf("READ_CALENDAR")),
             ModuleSpec("daily", "Günlük işler", 1, listOf("SCHEDULE_EXACT_ALARM")),
             ModuleSpec("weather", "Hava durumu", 1, listOf("LOCATION")),
-            ModuleSpec("quakes", "Deprem ağı", 1, emptyList())
+            ModuleSpec("quakes", "Deprem ağı", 1, emptyList()),
+            ModuleSpec("translation", "Çeviri", 1, emptyList())
         )
         return specs.map { spec ->
             val draft = ModuleManifest(

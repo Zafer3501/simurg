@@ -74,6 +74,7 @@ class DailyTaskActionTest {
     @Test
     fun allowlistIncludesAddDailyTaskAndRejectsDeleteAll() {
         assertTrue(com.simurg.asistani.ui.WebViewAllowlist.isAllowed("addDailyTask"))
+        assertTrue(com.simurg.asistani.ui.WebViewAllowlist.isAllowed("getTranslationStatus"))
         assertFalse(com.simurg.asistani.ui.WebViewAllowlist.isAllowed("deleteAll"))
     }
 }
