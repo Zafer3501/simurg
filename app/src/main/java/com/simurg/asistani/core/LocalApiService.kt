@@ -11,6 +11,7 @@ import android.os.Build
 import android.os.IBinder
 import android.util.Log
 import com.simurg.asistani.MainActivity
+import com.simurg.asistani.SimurgApp
 import fi.iki.elonen.NanoHTTPD
 import fi.iki.elonen.NanoHTTPD.Response.Status
 
@@ -20,9 +21,8 @@ class LocalApiService : Service() {
     override fun onCreate() {
         super.onCreate()
         createChannel()
-        val registry = ModuleRegistry()
-        val gate = PermissionGate { permission -> PermissionChecker.isGranted(this, permission) }
-        val router = LocalApiRouter(registry, gate)
+        val graph = SimurgApp.graph(applicationContext)
+        val router = LocalApiRouter(graph.registry, graph.gate)
         server = object : NanoHTTPD(LocalApiRouter.BIND_ADDRESS, LocalApiRouter.PORT) {
             override fun serve(session: IHTTPSession): Response {
                 val response = router.handle(session.method.name, session.uri)
