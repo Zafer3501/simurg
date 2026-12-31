@@ -1,0 +1,6 @@
+<resources>
+    <string name="app_name">Simurg B</string>
+    <string name="shortcut_command_label">Komut</string>
+    <string name="shortcut_command_long_label">Simurg B komut koprusu</string>
+    <string name="shortcut_command_disabled">Komut koprusu devre disi</string>
+</resources>
