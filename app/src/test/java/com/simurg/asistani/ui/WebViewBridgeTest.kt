@@ -32,5 +32,21 @@ class WebViewBridgeTest {
     fun allowlistDoesNotExposeFileActions() {
         assertEquals(false, WebViewAllowlist.isAllowed("deleteFile"))
         assertEquals(true, WebViewAllowlist.isAllowed("getStatus"))
+        assertEquals(true, WebViewAllowlist.isAllowed("saveTranslationConfig"))
+        assertEquals(true, WebViewAllowlist.isAllowed("saveGithubToken"))
+        assertEquals(true, WebViewAllowlist.isAllowed("hasGithubToken"))
+    }
+
+    @Test
+    fun tokenStoreSettingsNeverExposeRawSecrets() {
+        val store = com.simurg.asistani.modules.aiupdate.InMemoryTokenStore()
+        val bridge = WebViewBridge(PermissionGate { true }, registry, tokenStore = store)
+        assertEquals("{\"status\":\"setup_required\"}", bridge.getTranslationStatus())
+        assertEquals("{\"configured\":false}", bridge.hasGithubToken())
+        assertTrue(bridge.saveTranslationConfig("http://evil.example", "k").contains("invalid_endpoint"))
+        assertEquals("{\"ok\":true}", bridge.saveTranslationConfig("https://tr.example.org", "tr-secret"))
+        assertEquals("{\"status\":\"configured\"}", bridge.getTranslationStatus())
+        assertEquals("{\"ok\":true,\"configured\":true}", bridge.saveGithubToken("ghp-secret"))
+        assertEquals("{\"configured\":true}", bridge.hasGithubToken())
     }
 }

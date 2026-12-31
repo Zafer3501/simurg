@@ -8,7 +8,7 @@ class DbHelper(context: Context) : SQLiteOpenHelper(context, DB_NAME, null, DB_V
     override fun onCreate(db: SQLiteDatabase) {
         db.execSQL(
             """
-            CREATE TABLE daily_tasks (
+            CREATE TABLE IF NOT EXISTS daily_tasks (
                 _id INTEGER PRIMARY KEY,
                 title TEXT NOT NULL,
                 due_at INTEGER NOT NULL,
@@ -18,7 +18,7 @@ class DbHelper(context: Context) : SQLiteOpenHelper(context, DB_NAME, null, DB_V
         )
         db.execSQL(
             """
-            CREATE TABLE quake_sent (
+            CREATE TABLE IF NOT EXISTS quake_sent (
                 key TEXT PRIMARY KEY,
                 sent_at_millis INTEGER NOT NULL
             )
@@ -26,7 +26,7 @@ class DbHelper(context: Context) : SQLiteOpenHelper(context, DB_NAME, null, DB_V
         )
         db.execSQL(
             """
-            CREATE TABLE ai_updates (
+            CREATE TABLE IF NOT EXISTS ai_updates (
                 id TEXT PRIMARY KEY,
                 version TEXT NOT NULL
             )
@@ -64,12 +64,7 @@ class DbHelper(context: Context) : SQLiteOpenHelper(context, DB_NAME, null, DB_V
     }
 
     override fun onUpgrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) {
-        db.execSQL("DROP TABLE IF EXISTS daily_tasks")
-        db.execSQL("DROP TABLE IF EXISTS quake_sent")
-        db.execSQL("DROP TABLE IF EXISTS ai_updates")
-        db.execSQL("DROP TABLE IF EXISTS cargo_rules")
-        db.execSQL("DROP TABLE IF EXISTS notes")
-        db.execSQL("DROP TABLE IF EXISTS snippets")
+        // Non-destructive upgrade: preserve existing user rows and ensure any new tables exist.
         onCreate(db)
     }
 

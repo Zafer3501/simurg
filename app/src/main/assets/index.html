@@ -41,6 +41,20 @@
     <button type="submit" id="command-submit">Komut metnini panoya kopyala</button>
   </form>
   <pre id="command-output"></pre>
+  <h2>Ayarlar</h2>
+  <div id="settings-card">
+    <form id="translation-config-form">
+      <input id="translation-endpoint" type="url" placeholder="Çeviri sunucu URL (https://...)" required>
+      <input id="translation-api-key" type="password" placeholder="Çeviri API anahtarı" required>
+      <button type="submit">Çeviri ayarını kaydet</button>
+    </form>
+    <p id="translation-status">Durum: kontrol ediliyor...</p>
+    <form id="github-token-form">
+      <input id="github-token" type="password" placeholder="GitHub token (opsiyonel)">
+      <button type="submit">GitHub token kaydet</button>
+    </form>
+    <p id="github-token-status">GitHub token: kontrol ediliyor...</p>
+  </div>
   <h2>İzinler</h2>
   <div id="permissions"></div>
   <script src="app.js"></script>

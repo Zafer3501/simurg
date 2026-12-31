@@ -16,7 +16,8 @@ object WebViewAllowlist {
     private val ALLOWED = setOf(
         "getStatus", "listModules", "openPermissionSettings",
         "listDailyTasks", "addDailyTask", "completeDailyTask",
-        "getTranslationStatus", "copyCommandForTermux", "openTermuxWithCommand",
+        "getTranslationStatus", "saveTranslationConfig", "saveGithubToken", "hasGithubToken",
+        "copyCommandForTermux", "openTermuxWithCommand",
         "getAppName", "runCommand",
         "listNotes", "addNote", "deleteNote", "listSnippets", "addSnippet", "deleteSnippet"
     )
@@ -31,7 +32,8 @@ class WebViewBridge(
     private val dailyTaskStore: DailyTaskStore? = null,
     private val dailyTaskActions: DailyTaskActions? = null,
     private val noteStore: com.simurg.asistani.modules.notes.NoteStore? = null,
-    private val snippetStore: com.simurg.asistani.modules.notes.SnippetStore? = null
+    private val snippetStore: com.simurg.asistani.modules.notes.SnippetStore? = null,
+    private val tokenStore: com.simurg.asistani.modules.aiupdate.TokenStore? = null
 ) {
     @JavascriptInterface
     fun getStatus(): String {
@@ -91,10 +93,41 @@ class WebViewBridge(
 
     @JavascriptInterface
     fun getTranslationStatus(): String {
-        // No endpoint/key configured by default; never store secrets in config.
-        val configured = com.simurg.asistani.modules.translation.TranslationSetupCheck.isConfigured("", "")
+        val store = tokenStore
+        val endpoint = store?.get(com.simurg.asistani.modules.aiupdate.TokenKeys.TRANSLATION_ENDPOINT).orEmpty()
+        val apiKey = store?.get(com.simurg.asistani.modules.aiupdate.TokenKeys.TRANSLATION_API_KEY).orEmpty()
+        val configured = com.simurg.asistani.modules.translation.TranslationSetupCheck.isConfigured(endpoint, apiKey)
         val status = if (configured) "configured" else "setup_required"
         return "{\"status\":\"$status\"}"
+    }
+
+    @JavascriptInterface
+    fun saveTranslationConfig(endpoint: String, apiKey: String): String {
+        val store = tokenStore ?: return "{\"ok\":false,\"reason\":\"not_configured\"}"
+        val trimmedEndpoint = endpoint.trim()
+        val trimmedKey = apiKey.trim()
+        if (!trimmedEndpoint.startsWith("https://") && !trimmedEndpoint.startsWith("http://127.0.0.1") && !trimmedEndpoint.startsWith("http://localhost")) {
+            return "{\"ok\":false,\"reason\":\"invalid_endpoint\"}"
+        }
+        if (trimmedKey.isBlank()) {
+            return "{\"ok\":false,\"reason\":\"missing_key\"}"
+        }
+        store.set(com.simurg.asistani.modules.aiupdate.TokenKeys.TRANSLATION_ENDPOINT, trimmedEndpoint)
+        store.set(com.simurg.asistani.modules.aiupdate.TokenKeys.TRANSLATION_API_KEY, trimmedKey)
+        return "{\"ok\":true}"
+    }
+
+    @JavascriptInterface
+    fun saveGithubToken(token: String): String {
+        val store = tokenStore ?: return "{\"ok\":false,\"reason\":\"not_configured\"}"
+        store.set(com.simurg.asistani.modules.aiupdate.TokenKeys.GITHUB_TOKEN, token.trim())
+        return "{\"ok\":true,\"configured\":${store.has(com.simurg.asistani.modules.aiupdate.TokenKeys.GITHUB_TOKEN)}}"
+    }
+
+    @JavascriptInterface
+    fun hasGithubToken(): String {
+        val configured = tokenStore?.has(com.simurg.asistani.modules.aiupdate.TokenKeys.GITHUB_TOKEN) == true
+        return "{\"configured\":$configured}"
     }
 
     @JavascriptInterface
@@ -180,7 +213,7 @@ class WebViewBridge(
     }
 
     private fun jsonString(value: String?): String =
-        if (value == null) "null" else "\"" + value.replace("\\", "\\\\").replace("\"", "\\\"") + "\""
+        if (value == null) "null" else "\"${jsonEscape(value)}\""
 
     private fun appDetailsIntent(context: Context): Intent =
         Intent(
@@ -189,5 +222,5 @@ class WebViewBridge(
         )
 
     private fun jsonEscape(value: String): String =
-        value.replace("\\", "\\\\").replace("\"", "\\\"").replace("\n", "\\n")
+        com.simurg.asistani.core.LocalApiRouter.jsonEscape(value)
 }

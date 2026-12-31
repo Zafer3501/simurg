@@ -42,4 +42,26 @@ class TermuxCommandRunnerTest {
         assertTrue(result.ok)
         assertEquals(TermuxCommandRunner.MAX_OUTPUT_BYTES, result.output.length)
     }
+
+    @Test
+    fun realProcessTimeoutTerminatesHungCommand() {
+        val start = System.currentTimeMillis()
+        val result = TermuxCommandRunner.executeProcess("sleep 5", timeoutMs = 150L, maxOutputBytes = 1024)
+        val elapsed = System.currentTimeMillis() - start
+        assertFalse(result.ok)
+        assertEquals("timeout", result.reason)
+        assertTrue("expected prompt termination, took ${elapsed}ms", elapsed < 2_500L)
+    }
+
+    @Test
+    fun realProcessTruncatesOversizedOutput() {
+        val result = TermuxCommandRunner.executeProcess(
+            "printf '%0200d' 0",
+            timeoutMs = 2_000L,
+            maxOutputBytes = 64
+        )
+        assertTrue(result.ok)
+        assertEquals(64, result.output.length)
+        assertEquals("output_truncated", result.reason)
+    }
 }

@@ -260,6 +260,45 @@
     });
   }
 
+  function renderSettings() {
+    var trEl = document.getElementById('translation-status');
+    if (trEl) {
+      var tr = parse(call('getTranslationStatus'));
+      trEl.textContent = 'Çeviri: ' + ((tr && tr.status === 'configured') ? 'hazır' : 'kurulum gerekli');
+    }
+    var ghEl = document.getElementById('github-token-status');
+    if (ghEl) {
+      var gh = parse(call('hasGithubToken'));
+      ghEl.textContent = 'GitHub token: ' + ((gh && gh.configured) ? 'kayıtlı' : 'yok');
+    }
+  }
+
+  function wireSettingsForms() {
+    var trForm = document.getElementById('translation-config-form');
+    if (trForm) {
+      trForm.addEventListener('submit', function (event) {
+        event.preventDefault();
+        var endpoint = document.getElementById('translation-endpoint').value.trim();
+        var apiKey = document.getElementById('translation-api-key').value.trim();
+        if (!endpoint || !apiKey) return;
+        call('saveTranslationConfig', endpoint, apiKey);
+        trForm.reset();
+        renderSettings();
+        renderModules(parse(call('getStatus')), parse(call('listModules')));
+      });
+    }
+    var ghForm = document.getElementById('github-token-form');
+    if (ghForm) {
+      ghForm.addEventListener('submit', function (event) {
+        event.preventDefault();
+        var token = document.getElementById('github-token').value.trim();
+        call('saveGithubToken', token);
+        ghForm.reset();
+        renderSettings();
+      });
+    }
+  }
+
   function render() {
     var app = parse(call('getAppName'));
     if (app) {
@@ -273,11 +312,13 @@
     renderCargo(status);
     renderNotes();
     renderSnippets();
+    renderSettings();
     renderPermissions(status);
     renderDailyTasks();
     wireDailyForm();
     wireNoteForm();
     wireSnippetForm();
+    wireSettingsForms();
     wireCommandForm();
   }
 

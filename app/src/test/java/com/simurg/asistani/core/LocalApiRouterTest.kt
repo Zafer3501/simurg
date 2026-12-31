@@ -64,4 +64,33 @@ class LocalApiRouterTest {
         assertEquals("127.0.0.1", LocalApiRouter.BIND_ADDRESS)
         assertEquals(8765, LocalApiRouter.PORT)
     }
+
+    @Test
+    fun modulesEndpointListsRegisteredModules() {
+        val signer = DebugModuleSigner()
+        val reg = ModuleRegistry(ModuleManifestVerifier(), signer.publicKeyEncoded)
+        LocalModuleCatalog.manifests(signer).forEach { reg.register(it).getOrThrow() }
+        val r = LocalApiRouter(reg, PermissionGate { true })
+        val response = r.handle("GET", "/api/modules")
+        assertEquals(200, response.status)
+        assertTrue(response.body.contains("\"id\":\"notifications\""))
+        assertTrue(response.body.contains("\"id\":\"notes\""))
+    }
+
+    @Test
+    fun dataEndpointUsesDataProviderWhenGranted() {
+        val r = LocalApiRouter(registry, PermissionGate { true }) { module ->
+            if (module == "notes") "[{\"id\":1}]" else null
+        }
+        val notes = r.handle("GET", "/api/data/notes")
+        assertEquals(200, notes.status)
+        assertEquals("{\"module\":\"notes\",\"data\":[{\"id\":1}]}", notes.body)
+        val fallback = r.handle("GET", "/api/data/device")
+        assertEquals("{\"module\":\"device\",\"data\":[]}", fallback.body)
+    }
+
+    @Test
+    fun jsonEscapeHandlesControlCharacters() {
+        assertEquals("a\\nb\\rc\\td\\\"e\\\\f\\u0001", LocalApiRouter.jsonEscape("a\nb\rc\td\"e\\f\u0001"))
+    }
 }

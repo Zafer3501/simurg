@@ -24,9 +24,12 @@ class UserConfiguredTranslationService(
         return runCatching {
             val sep = if (endpoint.contains("?")) "&" else "?"
             val url = endpoint + sep +
-                "q=" + enc(text) + "&source=" + enc(sourceLang) + "&target=" + enc(targetLang) +
-                "&key=" + enc(apiKey)
-            val body = fetcher.get(url)
+                "q=" + enc(text) + "&source=" + enc(sourceLang) + "&target=" + enc(targetLang)
+            val headers = mapOf(
+                "Authorization" to "Bearer $apiKey",
+                "X-API-Key" to apiKey
+            )
+            val body = fetcher.getWithHeaders(url, headers)
             parseTranslatedText(body) ?: error("parse_error")
         }
     }

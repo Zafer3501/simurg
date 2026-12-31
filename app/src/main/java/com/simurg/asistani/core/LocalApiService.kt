@@ -12,6 +12,8 @@ import android.os.IBinder
 import android.util.Log
 import com.simurg.asistani.MainActivity
 import com.simurg.asistani.SimurgApp
+import com.simurg.asistani.modules.notifications.NotificationStore
+import com.simurg.asistani.workers.SimurgSyncRunner
 import fi.iki.elonen.NanoHTTPD
 import fi.iki.elonen.NanoHTTPD.Response.Status
 
@@ -22,7 +24,9 @@ class LocalApiService : Service() {
         super.onCreate()
         createChannel()
         val graph = SimurgApp.graph(applicationContext)
-        val router = LocalApiRouter(graph.registry, graph.gate)
+        val router = LocalApiRouter(graph.registry, graph.gate) { module ->
+            readModuleDataJson(graph, module)
+        }
         server = object : NanoHTTPD(LocalApiRouter.BIND_ADDRESS, LocalApiRouter.PORT) {
             override fun serve(session: IHTTPSession): Response {
                 val response = router.handle(session.method.name, session.uri)
@@ -43,6 +47,39 @@ class LocalApiService : Service() {
             stopSelf()
         }
     }
+
+    private fun readModuleDataJson(graph: AppGraph, module: String): String = runCatching {
+        fun esc(value: String): String = LocalApiRouter.jsonEscape(value)
+        when (module) {
+            "notifications" -> NotificationStore.recent().joinToString(",", "[", "]") { r ->
+                "{\"packageName\":\"${esc(r.packageName)}\",\"title\":\"${esc(r.title)}\",\"text\":\"${esc(r.text)}\",\"postedAt\":${r.postedAt},\"category\":\"${esc(r.category)}\"}"
+            }
+            "daily" -> graph.dailyTaskStore.all().joinToString(",", "[", "]") { t ->
+                "{\"id\":${t.id},\"title\":\"${esc(t.title)}\",\"dueAtMillis\":${t.dueAtMillis},\"done\":${t.done}}"
+            }
+            "notes" -> graph.noteStore.all().joinToString(",", "[", "]") { n ->
+                "{\"id\":${n.id},\"title\":\"${esc(n.title)}\",\"body\":\"${esc(n.body)}\",\"updatedAt\":${n.updatedAt}}"
+            }
+            "snippets" -> graph.snippetStore.all().joinToString(",", "[", "]") { s ->
+                "{\"id\":${s.id},\"name\":\"${esc(s.name)}\",\"code\":\"${esc(s.code)}\",\"language\":\"${esc(s.language)}\"}"
+            }
+            "cargo" -> graph.cargoRuleStore.rules().joinToString(",", "[", "]") { r ->
+                val kw = r.keywords.joinToString(",", "[", "]") { "\"${esc(it)}\"" }
+                "{\"id\":\"${esc(r.id)}\",\"keywords\":$kw,\"stage\":\"${r.stage.name}\"}"
+            }
+            "device" -> {
+                val d = graph.deviceStatusReader.read()
+                val thermal = d.thermalC?.toString() ?: "null"
+                "[{\"batteryPct\":${d.batteryPct},\"storageFreeMb\":${d.storageFreeMb},\"network\":\"${esc(d.network)}\",\"thermalC\":$thermal}]"
+            }
+            "ai_updates" -> SimurgSyncRunner.DEFAULT_REPOS.mapNotNull { repo ->
+                graph.aiUpdateStore.latest(repo)?.let { version ->
+                    "{\"repo\":\"${esc(repo)}\",\"version\":\"${esc(version)}\"}"
+                }
+            }.joinToString(",", "[", "]")
+            else -> "[]"
+        }
+    }.getOrElse { "[]" }
 
     private fun createChannel() {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
